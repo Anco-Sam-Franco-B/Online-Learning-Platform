@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import AOS from 'aos';
+import 'aos/dist/aos.css';
 import useAuthStore from './store/authStore';
 import useUIStore from './store/uiStore';
 import AppLayout from './components/layout/AppLayout';
@@ -46,6 +48,10 @@ import TakeQuiz from './pages/shared/TakeQuiz';
 import ForumPage from './pages/shared/ForumPage';
 import ForumTopic from './pages/shared/ForumTopic';
 import TimetablePage from './pages/shared/TimetablePage';
+import LiveClassesPage from './pages/shared/LiveClassesPage';
+import CalendarPage from './pages/shared/CalendarPage';
+import QuestionBankPage from './pages/shared/QuestionBankPage';
+import ProfilePage from './pages/shared/ProfilePage';
 
 function RoleDashboard({ role }) {
   if (role === 'admin' || role === 'super_admin') return <AdminDashboard />;
@@ -72,6 +78,10 @@ export default function App() {
   useEffect(() => {
     initTheme();
     checkAuth();
+    AOS.init({ duration: 800, once: true, offset: 100 });
+    return () => {
+      AOS.refresh();
+    };
   }, []);
 
   return (
@@ -119,6 +129,11 @@ export default function App() {
           <Route path="courses/:courseId/forum" element={<ForumPage />} />
           <Route path="forum/topics/:topicId" element={<ForumTopic />} />
           <Route path="timetable" element={<TimetablePage />} />
+          <Route path="live-classes" element={<LiveClassesPage />} />
+          <Route path="courses/:courseId/live-classes" element={<LiveClassesPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="question-bank" element={<QuestionBankPage />} />
+          <Route path="profile" element={<ProfilePage />} />
           <Route path="settings" element={<Settings />} />
         </Route>
 
@@ -143,6 +158,11 @@ export default function App() {
           <Route path="courses/:courseId/forum" element={<ForumPage />} />
           <Route path="forum/topics/:topicId" element={<ForumTopic />} />
           <Route path="timetable" element={<TimetablePage />} />
+          <Route path="live-classes" element={<LiveClassesPage />} />
+          <Route path="courses/:courseId/live-classes" element={<LiveClassesPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="question-bank" element={<QuestionBankPage />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
 
         <Route path="/student" element={<DashboardRoutes roles={['student']} />}>
@@ -156,12 +176,22 @@ export default function App() {
           <Route path="notifications" element={<Notifications />} />
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="certificates" element={<CertificatesPage />} />
+          <Route path="courses/:courseId/quizzes" element={<QuizList />} />
+          <Route path="quizzes/:quizId/take" element={<TakeQuiz />} />
+          <Route path="courses/:courseId/forum" element={<ForumPage />} />
+          <Route path="forum/topics/:topicId" element={<ForumTopic />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
 
         <Route path="/parent" element={<DashboardRoutes roles={['parent']} />}>
           <Route index element={<ParentDashboard />} />
           <Route path="messages" element={<Messages />} />
           <Route path="notifications" element={<Notifications />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="calendar" element={<CalendarPage />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
 
         <Route path="*" element={<NotFound />} />

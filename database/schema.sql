@@ -592,3 +592,92 @@ CREATE TABLE timetable (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- ============================================================
+-- QUESTION BANK TABLE
+-- ============================================================
+
+CREATE TABLE question_bank (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
+    teacher_id UUID REFERENCES teachers(id) ON DELETE CASCADE,
+    question_text TEXT NOT NULL,
+    question_type VARCHAR(20) CHECK (question_type IN ('mcq', 'true_false', 'essay')),
+    points INT DEFAULT 1,
+    category VARCHAR(100),
+    difficulty VARCHAR(20) CHECK (difficulty IN ('easy', 'medium', 'hard')),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_question_bank_course_id ON question_bank(course_id);
+CREATE INDEX idx_question_bank_teacher_id ON question_bank(teacher_id);
+
+CREATE TABLE question_bank_options (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    question_id UUID REFERENCES question_bank(id) ON DELETE CASCADE,
+    option_text TEXT NOT NULL,
+    is_correct BOOLEAN DEFAULT false,
+    sort_order INT NOT NULL
+);
+
+CREATE INDEX idx_qb_options_question_id ON question_bank_options(question_id);
+
+-- ============================================================
+-- LIVE CLASSES TABLE
+-- ============================================================
+
+CREATE TABLE live_classes (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
+    teacher_id UUID REFERENCES teachers(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    meeting_url TEXT,
+    provider VARCHAR(20) DEFAULT 'jitsi' CHECK (provider IN ('jitsi', 'zoom', 'google_meet')),
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ,
+    status VARCHAR(20) DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'live', 'ended', 'cancelled')),
+    recording_url TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_live_classes_course_id ON live_classes(course_id);
+CREATE INDEX idx_live_classes_teacher_id ON live_classes(teacher_id);
+CREATE INDEX idx_live_classes_start_time ON live_classes(start_time);
+
+-- ============================================================
+-- CALENDAR EVENTS TABLE
+-- ============================================================
+
+CREATE TABLE calendar_events (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    course_id UUID REFERENCES courses(id) ON DELETE SET NULL,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    event_type VARCHAR(30) CHECK (event_type IN ('class', 'exam', 'assignment', 'meeting', 'reminder', 'holiday')),
+    start_date TIMESTAMPTZ NOT NULL,
+    end_date TIMESTAMPTZ,
+    all_day BOOLEAN DEFAULT false,
+    color VARCHAR(7),
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_calendar_events_user_id ON calendar_events(user_id);
+CREATE INDEX idx_calendar_events_start_date ON calendar_events(start_date);
+
+-- ============================================================
+-- NOTIFICATION CHANNELS TABLE
+-- ============================================================
+
+CREATE TABLE notification_channels (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+    channel VARCHAR(20) NOT NULL CHECK (channel IN ('email', 'sms', 'push', 'in_app')),
+    is_enabled BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(user_id, channel)
+);

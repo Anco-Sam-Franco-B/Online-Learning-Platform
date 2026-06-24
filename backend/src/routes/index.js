@@ -20,6 +20,10 @@ const quizRoutes = require('./quizRoutes');
 const forumRoutes = require('./forumRoutes');
 const timetableRoutes = require('./timetableRoutes');
 const settingsRoutes = require('./settingsRoutes');
+const questionBankRoutes = require('./questionBankRoutes');
+const liveClassRoutes = require('./liveClassRoutes');
+const calendarRoutes = require('./calendarRoutes');
+const analyticsRoutes = require('./analyticsRoutes');
 
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
@@ -40,6 +44,10 @@ router.use('/quizzes', quizRoutes);
 router.use('/forum', forumRoutes);
 router.use('/timetable', timetableRoutes);
 router.use('/settings', settingsRoutes);
+router.use('/question-bank', questionBankRoutes);
+router.use('/live-classes', liveClassRoutes);
+router.use('/calendar', calendarRoutes);
+router.use('/analytics', analyticsRoutes);
 
 router.get('/health', (req, res) => {
   res.json({ success: true, message: 'API is running', timestamp: new Date().toISOString() });

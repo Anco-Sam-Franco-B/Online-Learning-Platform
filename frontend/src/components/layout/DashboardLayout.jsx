@@ -3,6 +3,7 @@ import {
   LayoutDashboard, BookOpen, Users, GraduationCap,
   FileText, Settings, LogOut, Menu, X, Bell,
   ChevronDown, Sun, Moon, User, MessageSquare,
+  Video, Calendar, HelpCircle,
 } from 'lucide-react';
 import { useState } from 'react';
 import useAuthStore from '../../store/authStore';
@@ -26,8 +27,12 @@ export default function DashboardLayout() {
     { to: `/${role}`, icon: LayoutDashboard, label: 'Dashboard', exact: true },
     { to: `/${role}/courses`, icon: BookOpen, label: 'Courses' },
     ...(isTeacher || isAdmin ? [{ to: `/${role}/users`, icon: Users, label: 'Users' }] : []),
+    { to: `/${role}/live-classes`, icon: Video, label: 'Live Classes' },
+    { to: `/${role}/question-bank`, icon: HelpCircle, label: 'Question Bank' },
+    { to: `/${role}/calendar`, icon: Calendar, label: 'Calendar' },
     { to: `/${role}/messages`, icon: MessageSquare, label: 'Messages' },
     { to: `/${role}/notifications`, icon: Bell, label: 'Notifications' },
+    { to: `/${role}/profile`, icon: User, label: 'Profile' },
     ...(isAdmin ? [{ to: `/${role}/settings`, icon: Settings, label: 'Settings' }] : []),
   ];
 
@@ -58,7 +63,7 @@ export default function DashboardLayout() {
           </button>
         </div>
 
-        <nav className="p-4 space-y-1">
+        <nav className="p-4 space-y-1 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 140px)' }}>
           {navItems.map((item) => (
             <Link
               key={item.to}
@@ -72,7 +77,7 @@ export default function DashboardLayout() {
           ))}
         </nav>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-700">
+        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
           <button
             onClick={handleLogout}
             className="flex items-center gap-3 w-full px-4 py-3 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-600 transition-all duration-200 font-medium"
@@ -132,6 +137,10 @@ export default function DashboardLayout() {
                         </p>
                         <p className="text-xs text-gray-500 dark:text-gray-400">{user?.email}</p>
                       </div>
+                      <Link to={`/${role}/profile`} className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                        <User className="w-4 h-4" />
+                        Profile
+                      </Link>
                       <button
                         onClick={handleLogout}
                         className="flex items-center gap-2 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"

@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MessageSquare, Plus, Loader2, ArrowLeft, Send } from 'lucide-react';
+import { MessageSquare, Plus, Loader2, ArrowLeft, Send, Pin, Lock } from 'lucide-react';
 import { forumService } from '../../services/forumService';
 import useAuthStore from '../../store/authStore';
 import toast from 'react-hot-toast';
+import DataTable from '../../components/ui/DataTable';
+import SearchInput from '../../components/ui/SearchInput';
+import EmptyState from '../../components/ui/EmptyState';
+import Pagination from '../../components/ui/Pagination';
+import StatusBadge from '../../components/ui/StatusBadge';
 
 export default function ForumPage() {
   const { courseId } = useParams();
@@ -16,12 +21,18 @@ export default function ForumPage() {
   const [newTitle, setNewTitle] = useState('');
   const [newContent, setNewContent] = useState('');
   const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const pageSize = 10;
 
   async function fetchTopics() {
     setLoading(true);
     try {
       const res = await forumService.listTopics(courseId);
-      setTopics(res.data || []);
+      const data = res.data || res || [];
+      setTopics(Array.isArray(data) ? data : []);
+      setTotalPages(Math.ceil((Array.isArray(data) ? data.length : 0) / pageSize) || 1);
     } catch {
       setTopics([]);
     } finally {
@@ -53,7 +64,47 @@ export default function ForumPage() {
     }
   };
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary-600" /></div>;
+  const filtered = topics.filter(t => {
+    if (!search) return true;
+    const s = search.toLowerCase();
+    return (t.title || '').toLowerCase().includes(s) || (t.author || '').toLowerCase().includes(s);
+  });
+
+  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  const columns = [
+    {
+      key: 'title', label: 'Topic', sortable: true,
+      render: (r) => (
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center flex-shrink-0">
+            <MessageSquare className="w-5 h-5 text-primary-600" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <Link to={`/${role}/courses/${courseId}/forum/${r.id}`} className="font-medium text-gray-900 dark:text-white hover:text-primary-600">
+                {r.title}
+              </Link>
+              {r.is_pinned && <StatusBadge status="pinned" size="sm" />}
+              {r.is_locked && <StatusBadge status="locked" size="sm" />}
+            </div>
+          </div>
+        </div>
+      ),
+    },
+    { key: 'posts_count', label: 'Posts', sortable: true, render: (r) => (
+      <span className="text-gray-500">{r.posts_count || 0}</span>
+    )},
+    { key: 'author', label: 'Author', sortable: true, render: (r) => (
+      <span className="text-gray-500">{r.author || 'Unknown'}</span>
+    )},
+    {
+      key: 'created_at', label: 'Created', sortable: true,
+      render: (r) => (
+        <span className="text-gray-500">{r.created_at ? new Date(r.created_at).toLocaleDateString() : '-'}</span>
+      ),
+    },
+  ];
 
   return (
     <div>
@@ -90,42 +141,22 @@ export default function ForumPage() {
         </motion.div>
       )}
 
-      {topics.length === 0 ? (
-        <div className="text-center py-20">
-          <MessageSquare className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500 text-lg">No topics yet</p>
-          <button onClick={() => setShowForm(true)} className="btn-primary inline-flex items-center gap-2 mt-4">
-            <Plus className="w-4 h-4" /> Create First Topic
-          </button>
-        </div>
+      <div className="mb-6">
+        <SearchInput value={search} onChange={val => { setSearch(val); setPage(1); }} placeholder="Search topics..." />
+      </div>
+
+      {!loading && filtered.length === 0 ? (
+        <EmptyState
+          icon={MessageSquare}
+          title={search ? 'No matching topics' : 'No topics yet'}
+          description={search ? 'Try a different search term' : 'Start a new discussion.'}
+          action={search ? undefined : { label: 'Create First Topic', onClick: () => setShowForm(true) }}
+        />
       ) : (
-        <div className="space-y-3">
-          {topics.map((topic, i) => (
-            <motion.div
-              key={topic.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05 }}
-            >
-              <Link
-                to={`/${role}/courses/${courseId}/forum/${topic.id}`}
-                className="card flex items-center gap-4 hover:border-primary-300 transition-colors"
-              >
-                <div className="w-12 h-12 rounded-xl bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center flex-shrink-0">
-                  <MessageSquare className="w-6 h-6 text-primary-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-lg font-semibold text-gray-900 dark:text-white truncate">{topic.title}</p>
-                  <p className="text-sm text-gray-500">
-                    {topic.posts_count || 0} posts
-                    {topic.author && <span> &middot; by {topic.author}</span>}
-                  </p>
-                </div>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+        <DataTable columns={columns} data={paginated} loading={loading} sortable />
       )}
+
+      <Pagination currentPage={page} totalPages={totalPages} totalItems={filtered.length} pageSize={pageSize} onPageChange={setPage} />
     </div>
   );
 }

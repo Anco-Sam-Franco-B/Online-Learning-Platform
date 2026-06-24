@@ -37,6 +37,34 @@ const userController = {
       success(res, students);
     } catch (err) { next(err); }
   },
+
+  async updateProfile(req, res, next) {
+    try {
+      const user = await userService.updateProfile(req.user.id, req.body);
+      success(res, user, 'Profile updated');
+    } catch (err) { next(err); }
+  },
+
+  async updatePassword(req, res, next) {
+    try {
+      await userService.updatePassword(req.user.id, req.body.currentPassword, req.body.newPassword);
+      success(res, null, 'Password updated');
+    } catch (err) { next(err); }
+  },
+
+  async getNotificationChannels(req, res, next) {
+    try {
+      const channels = await userService.getNotificationChannels(req.user.id);
+      success(res, channels);
+    } catch (err) { next(err); }
+  },
+
+  async updateNotificationChannels(req, res, next) {
+    try {
+      const channels = await userService.updateNotificationChannels(req.user.id, req.body);
+      success(res, channels, 'Notification preferences updated');
+    } catch (err) { next(err); }
+  },
 };
 
 module.exports = userController;

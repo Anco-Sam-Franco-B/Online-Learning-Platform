@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Loader2, ArrowLeft, Send, Trash2, User } from 'lucide-react';
+import { Loader2, ArrowLeft, Send, Trash2, User, Pin, Lock } from 'lucide-react';
 import { forumService } from '../../services/forumService';
 import useAuthStore from '../../store/authStore';
 import toast from 'react-hot-toast';
+import StatusBadge from '../../components/ui/StatusBadge';
+import EmptyState from '../../components/ui/EmptyState';
+import ErrorState from '../../components/ui/ErrorState';
+import Skeleton from '../../components/ui/Skeleton';
 
 export default function ForumTopic() {
   const { courseId, topicId } = useParams();
@@ -13,6 +17,7 @@ export default function ForumTopic() {
   const [topic, setTopic] = useState(null);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [replyContent, setReplyContent] = useState('');
   const [replying, setReplying] = useState(false);
 
@@ -20,13 +25,15 @@ export default function ForumTopic() {
 
   useEffect(() => {
     async function init() {
+      setLoading(true);
+      setError(null);
       try {
         const t = await forumService.getTopic(topicId);
         setTopic(t.data);
         const p = await forumService.listPosts(topicId);
         setPosts(p.data || []);
-      } catch {
-        toast.error('Failed to load topic');
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to load topic');
       } finally {
         setLoading(false);
       }
@@ -65,24 +72,48 @@ export default function ForumTopic() {
     }
   };
 
-  if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-primary-600" /></div>;
+  if (loading) {
+    return (
+      <div>
+        <div className="flex items-center gap-4 mb-6">
+          <div className="skeleton h-5 w-5 rounded" />
+          <div className="flex-1"><Skeleton variant="title" /></div>
+        </div>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="card p-4"><Skeleton variant="table" /></div>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
-  if (!topic) return <div className="text-center py-20 text-gray-500">Topic not found</div>;
+  if (error) {
+    return <ErrorState message={error} onRetry={() => window.location.reload()} />;
+  }
+
+  if (!topic) return <ErrorState message="Topic not found" />;
 
   return (
     <div>
       <div className="flex items-center gap-4 mb-6">
         <Link to={`/${role}/courses/${courseId}/forum`} className="text-gray-400 hover:text-gray-600"><ArrowLeft className="w-5 h-5" /></Link>
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{topic.title}</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{topic.title}</h1>
+            {topic.is_pinned && <StatusBadge status="pinned" />}
+            {topic.is_locked && <StatusBadge status="locked" />}
+          </div>
           <p className="text-sm text-gray-500">{posts.length} posts</p>
         </div>
       </div>
 
       {posts.length === 0 ? (
-        <div className="text-center py-16">
-          <p className="text-gray-500">No replies yet. Be the first to respond!</p>
-        </div>
+        <EmptyState
+          icon={User}
+          title="No replies yet"
+          description="Be the first to respond to this topic."
+        />
       ) : (
         <div className="space-y-4 mb-6">
           {posts.map((post, i) => (
